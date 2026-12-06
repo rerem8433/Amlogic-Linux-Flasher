@@ -40,9 +40,13 @@ Le paquet installe la règle udev (accès à la box sans `sudo`), `adb` et `fast
 2. Cliquer **Démarrer**.
 3. Brancher la box en mode USB burn (bouton reset enfoncé + câble USB). Le flash démarre tout seul.
 
-Tant que **Démarrer** est actif, chaque nouvelle box branchée est flashée à la suite (une box à la fois). Une box qui vient d'être flashée et qui redémarre sur le même port n'est pas reflashée.
+Tant que **Démarrer** est actif, chaque nouvelle box branchée est flashée à la suite (une box à la fois). Une box qui vient d'être flashée et qui redémarre sur le même port n'est pas reflashée. Une box débranchée disparaît toute seule de la liste (après 20 s si elle vient d'être flashée, le temps d'un éventuel redémarrage).
 
-En v9, la famille de la puce est lue dans la ROM dès le branchement (ex. « S905X / S905W / S905D / S905L (gxl) ») et le SoC est réglé automatiquement. Le modèle commercial (x96mini, HK1…) n'est pas lisible en mode burn.
+En v9, la box est identifiée dès le branchement et le SoC est réglé automatiquement :
+- **box en mode U-Boot** (elle a encore un firmware) : lecture de son device tree sur l'eMMC, qui donne le nom de la carte (`model`, ex. « X96 Mini » si le fabricant l'a renseigné) ou à défaut la carte de référence Amlogic (ex. `gxl_p281`) ;
+- **box en mode ROM** (pas de bootloader valide) : seule la famille de la puce est lisible (ex. « S905X / S905W / S905D / S905L (gxl) »).
+
+La dernière image n'est plus rechargée au démarrage ; pour retrouver ce comportement : **Paramètres > Recharger la dernière image au démarrage**.
 
 | Option | Effet |
 |---|---|
@@ -121,9 +125,13 @@ The package installs the udev rule (box access without `sudo`), `adb` and `fastb
 2. Click **Start**.
 3. Plug the box in USB burning mode (reset button held + USB cable). Burning starts on its own.
 
-While **Start** is active, every newly plugged box is burned in turn (one box at a time). A box that has just been burned and reboots on the same port is not burned again.
+While **Start** is active, every newly plugged box is burned in turn (one box at a time). A box that has just been burned and reboots on the same port is not burned again. An unplugged box disappears from the list on its own (after 20 s if it has just been burned, to allow for a reboot).
 
-In v9, the chip family is read from the ROM as soon as the box is plugged (e.g. "S905X / S905W / S905D / S905L (gxl)") and the SoC is selected automatically. The retail model (x96mini, HK1…) cannot be read in burning mode.
+In v9, the box is identified as soon as it is plugged and the SoC is selected automatically:
+- **box in U-Boot mode** (it still has a firmware): its device tree is read from the eMMC, giving the board name (`model`, e.g. "X96 Mini" if the vendor filled it in) or else the Amlogic reference board (e.g. `gxl_p281`);
+- **box in ROM mode** (no valid bootloader): only the chip family can be read (e.g. "S905X / S905W / S905D / S905L (gxl)").
+
+The last image is no longer reloaded at startup; to get that back: **Setting > Reload last image at startup**.
 
 | Option | Effect |
 |---|---|

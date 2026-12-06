@@ -192,6 +192,7 @@ class MainWindow(QMainWindow):
         self._warned_multi = False
         self._warned_access: set[str] = set()
         self._warned_mode: set[str] = set()
+        self.port_stats: dict[str, list[int]] = {}   # port -> [réussis, total]
 
         self.setWindowIcon(_icon())
         self.setAcceptDrops(True)
@@ -212,9 +213,12 @@ class MainWindow(QMainWindow):
         self.a_pwd_clear = QAction(self, triggered=self.clear_password)
         self.a_udev = QAction(self, triggered=self.install_udev)
         self.a_cache = QAction(self, triggered=self.clear_cache)
+        self.a_reload = QAction(self, checkable=True)
+        self.a_reload.setChecked(self.settings.value("reload_last", False, type=bool))
+        self.a_reload.toggled.connect(lambda v: self.settings.setValue("reload_last", v))
         self.a_quit = QAction(self, shortcut="Ctrl+Q", triggered=self.close)
         for a in (self.a_import, None, self.a_pwd, self.a_pwd_clear, None,
-                  self.a_udev, self.a_cache, None, self.a_quit):
+                  self.a_udev, self.a_cache, self.a_reload, None, self.a_quit):
             self.m_set.addSeparator() if a is None else self.m_set.addAction(a)
         self.m_help = mb.addMenu("")
         self.a_logs = QAction(self, triggered=self.open_logs)
@@ -276,7 +280,7 @@ class MainWindow(QMainWindow):
         side = QVBoxLayout()
         side.setSpacing(8)
         self.btn_start = QPushButton(minimumHeight=42, clicked=self.toggle_start)
-        self.btn_refresh = QPushButton(minimumHeight=36, clicked=self.refresh)
+        self.btn_refresh = QPushButton(minimumHeight=36, clicked=lambda: self.refresh())
         side.addWidget(self.btn_start)
         side.addWidget(self.btn_refresh)
 
@@ -349,6 +353,7 @@ class MainWindow(QMainWindow):
         self.a_pwd_clear.setText(tr("Retirer le mot de passe"))
         self.a_udev.setText(tr("Installer la règle udev…"))
         self.a_cache.setText(tr("Vider le cache de l'image"))
+        self.a_reload.setText(tr("Recharger la dernière image au démarrage"))
         self.a_quit.setText(tr("Quitter"))
         self.a_logs.setText(tr("Ouvrir le dossier des journaux"))
         self.a_about.setText(tr("À propos"))
@@ -398,10 +403,10 @@ class MainWindow(QMainWindow):
             if not Path(tool).exists():
                 self.add_message("-", tr("Outil manquant : {p}", p=tool))
         last = self.settings.value("last_image", "")
-        if last and Path(last).is_file():
+        if self.a_reload.isChecked() and last and Path(last).is_file():
             self.load_image(Path(last))
         else:
-            self.add_message("-", tr("Prêt : branche la box en mode USB burn."))
+            self.add_message("-", tr("Prêt : importe une image puis branche la box en mode USB burn."))
         self._tick()
 
     # ---------------------------------------------------------- image
@@ -518,7 +523,8 @@ class MainWindow(QMainWindow):
             it.setTextAlignment(Qt.AlignCenter)
             self.dev_table.setItem(r, c, it)
         d = {"row": r, "bar": bar, "state": "connected", "text": "Connecté", "pct": 0,
-             "flashed": False, "ok": 0, "total": 0, "t0": None, "elapsed": None,
+             "flashed": False, "ok": self.port_stats.get(dev_id, [0, 0])[0],
+             "total": self.port_stats.get(dev_id, [0, 0])[1], "t0": None, "elapsed": None,
              "present": True, "probe": None, "chip": ""}
         self.devices[dev_id] = d
         return d
@@ -554,9 +560,7 @@ class MainWindow(QMainWindow):
         chip = d.get("chip")
         ready = tr("prêt à démarrer le flash") if not self.armed else tr("flash imminent")
         if chip:
-            return tr("{chip} détecté en mode flash : {ready}", chip=chip, ready=ready)
-        if d.get("stage") == "uboot":
-            return tr("Boîtier détecté en mode flash (U-Boot) : {ready}", ready=ready)
+            return f"{chip}{tr(' : ')}{ready}"
         return tr("Boîtier détecté en mode flash : {ready}", ready=ready)
 
     def _start_probe(self, dev_id: str) -> None:
@@ -579,7 +583,7 @@ class MainWindow(QMainWindow):
         d["stage"] = info.get("stage", "")
         d["chip"] = chipinfo.describe(info)
         if d["chip"]:
-            msg = tr("Puce détectée : {chip}", chip=d["chip"])
+            msg = tr("Boîtier détecté : {chip}", chip=d["chip"])
             soc = info.get("soc")
             if SOC_CHOICES and soc and not self.armed and not self.worker:
                 idx = self.cmb_soc.findData(soc)
@@ -592,16 +596,27 @@ class MainWindow(QMainWindow):
         self._paint_row(dev_id)
         self._tick()
 
-    def refresh(self) -> None:
-        # retire les lignes des box débranchées qui ne flashent pas
+    def _grace(self, d: dict) -> float:
+        # après un flash, la box peut redémarrer et revenir sur le port : on attend 20 s
+        # avant de retirer la ligne ; si elle revient entre-temps, pas de nouveau flash
+        return 20 if d["state"] in ("success", "failed") else 2
+
+    def refresh(self, auto: bool = False) -> None:
+        """Retire les lignes des box débranchées (sauf celle en cours de flash).
+
+        auto=True : seules les box absentes depuis plus que leur délai de grâce sont retirées.
+        """
+        now = time.monotonic()
         keep = {k: v for k, v in self.devices.items()
-                if v["present"] or k == self.worker_dev}
+                if v["present"] or k == self.worker_dev
+                or (auto and now - v.get("gone_since", now) < self._grace(v))}
         self.devices = {}
         self.dev_table.setRowCount(0)
         for dev_id, old in keep.items():
             d = self._ensure_row(dev_id)
-            for k in ("state", "text", "pct", "flashed", "ok", "total", "t0", "elapsed", "present"):
-                d[k] = old[k]
+            for k, v in old.items():
+                if k not in ("row", "bar"):
+                    d[k] = v
             self._paint_row(dev_id)
         self._tick()
 
@@ -616,9 +631,12 @@ class MainWindow(QMainWindow):
                     if info["product"] == "c004" else
                     "Box en mode WorldCup (S905X/X2/X3…) : utilise Amlogic Linux Flasher v9.0."))
         self._warned_mode &= set(allf)
+        now = time.monotonic()
         for dev_id, info in found.items():
             d = self.devices.get(dev_id)
-            if d is not None and not d["present"] and d.get("cooldown_until", 0) > time.monotonic():
+            if d is not None:
+                d.pop("gone_since", None)
+            if d is not None and not d["present"] and d.get("cooldown_until", 0) > now:
                 # la box vient d'être flashée et redémarre sur le port : pas de nouveau flash
                 d["present"] = True
                 if not d.get("cooldown_warned"):
@@ -641,21 +659,22 @@ class MainWindow(QMainWindow):
                     "Pas d'accès USB à la box : installe la règle udev (menu Paramètres), "
                     "puis rebranche la box."))
             self._paint_row(dev_id)
+        removed = False
         for dev_id, d in self.devices.items():
-            if dev_id not in found and d["present"]:
+            if dev_id in found or dev_id == self.worker_dev:
+                if dev_id not in found:
+                    d["present"] = False  # la box redémarre pendant le flash : normal
+                continue
+            if d["present"]:
                 d["present"] = False
-                if dev_id == self.worker_dev:
-                    continue  # la box redémarre pendant le flash : normal
+                d["gone_since"] = now
                 self._warned_access.discard(dev_id)
-                if d.get("cooldown_until", 0) > time.monotonic():
-                    continue  # redémarrage après flash : on garde « Flash réussi »
-                if d["state"] == "connected":
-                    d["text"] = "Déconnecté"
-                elif d["state"] in ("success", "failed"):
-                    d["text"] = "Déconnecté"
-                    d["state"] = "connected"
-                    d["pct"] = 0
-                self._paint_row(dev_id)
+            # après un flash, on laisse le temps à la box de redémarrer avant de retirer la ligne
+            if now - d.get("gone_since", now) >= self._grace(d):
+                removed = True
+        if removed:
+            self.refresh(auto=True)
+            return
         if self.worker_dev in self.devices:
             self._paint_row(self.worker_dev)
         self._maybe_start(found)
@@ -716,6 +735,7 @@ class MainWindow(QMainWindow):
         d.update(state="flashing", text="Connexion", pct=0, flashed=True,
                  t0=time.monotonic(), elapsed=None)
         d["total"] += 1
+        self.port_stats.setdefault(dev_id, [0, 0])[1] += 1
         self.stats["total"] += 1
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         log_file = paths.LOG_DIR / f"{stamp}_{dev_id}.log"
@@ -748,6 +768,7 @@ class MainWindow(QMainWindow):
                 d.update(state="success", text="Flash réussi", pct=100,
                          cooldown_until=time.monotonic() + 90, cooldown_warned=False)
                 d["ok"] += 1
+                self.port_stats.setdefault(dev_id, [0, 0])[0] += 1
                 self.stats["ok"] += 1
                 msg = tr("Flash réussi : débranche la box avant d'en brancher une autre.")
             else:

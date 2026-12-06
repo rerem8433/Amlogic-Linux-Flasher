@@ -47,6 +47,15 @@ elif cmd == "chipid":
         print("ChipID is:0x" + os.environ.get("FAKE_CHIP", "AMLGXL0123456789").encode().hex())
     else:
         print("romStage not bl1/bl2, cannot support chipid")
+elif cmd == "mread":
+    if state.startswith("uboot") and args[2] == "_aml_dtb":
+        sys.path.insert(0, os.path.dirname(__file__))
+        import make_fdt
+        open(args[5], "wb").write(make_fdt.multi(os.environ.get("FAKE_MODEL", "Amlogic"),
+                                                 os.environ.get("FAKE_DTID", "gxl_p281_1g").split(",")))
+        print("Uploading\n[update]operate finished!")
+    else:
+        print("[update]ERR(L1):mread failed")
 elif cmd == "rreg":
     print(f"{args[2][2:]}: 00000000")
 elif cmd == "partition":

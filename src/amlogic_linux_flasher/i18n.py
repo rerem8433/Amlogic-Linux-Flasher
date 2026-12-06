@@ -97,6 +97,10 @@ EN = {
     "Boîtier détecté en mode flash (U-Boot) : {ready}": "Box detected in burning mode (U-Boot): {ready}",
     "Boîtier détecté en mode flash : {ready}": "Box detected in burning mode: {ready}",
     "Puce détectée : {chip}": "Chip detected: {chip}",
+    "Boîtier détecté : {chip}": "Box detected: {chip}",
+    "Recharger la dernière image au démarrage": "Reload last image at startup",
+    "Prêt : importe une image puis branche la box en mode USB burn.":
+        "Ready: import an image, then plug the box in USB burning mode.",
     "Flash USB des box Android TV Amlogic depuis Linux, à la manière d’Amlogic USB Burning Tool.":
         "USB flashing of Amlogic Android TV boxes from Linux, in the style of Amlogic USB Burning Tool.",
     "Moteur : outils Amlogic update / adnl_burn_pkg (redistribués par Khadas), séquence du script aml-flash-tool.":
