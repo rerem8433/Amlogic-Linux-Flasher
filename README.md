@@ -20,16 +20,16 @@ Trois paquets indépendants, installables ensemble :
 
 | Édition | Puces | Mode USB de la box | Outil Amlogic |
 |---|---|---|---|
-| **v9.0** | S905, S905X/X2/X3, S905W/D/Y2, S912, S922X, A113, T962 | WorldCup `1b8e:c003` | `update` |
-| **v11.0** | S905X4, S905Y4, S905W2 | ADNL `1b8e:c004` | `adnl_burn_pkg` |
-| **v14.0** | S905X5, S905X5M | ADNL `1b8e:c004` | `adnl_burn_pkg` |
+| **v9** | S905, S905X/X2/X3, S905W/D/Y2, S912, S922X, A113, T962 | WorldCup `1b8e:c003` | `update` |
+| **v11** | S905X4, S905Y4, S905W2 | ADNL `1b8e:c004` | `adnl_burn_pkg` |
+| **v14** | S905X5, S905X5M | ADNL `1b8e:c004` | `adnl_burn_pkg` |
 
 Chaque édition reconnaît une image ou une box de la mauvaise génération et indique laquelle utiliser.
 
 ### Installation
 
 ```bash
-sudo apt install ./amlogic-linux-flasher-v9_9.0_amd64.deb
+sudo apt install ./amlogic-linux-flasher-v9_9.1_amd64.deb
 ```
 
 Le paquet installe la règle udev (accès à la box sans `sudo`), `adb` et `fastboot`. Si la box était branchée pendant l'installation, débranche-la et rebranche-la.
@@ -105,16 +105,16 @@ Three independent packages that can be installed side by side:
 
 | Edition | Chips | Box USB mode | Amlogic tool |
 |---|---|---|---|
-| **v9.0** | S905, S905X/X2/X3, S905W/D/Y2, S912, S922X, A113, T962 | WorldCup `1b8e:c003` | `update` |
-| **v11.0** | S905X4, S905Y4, S905W2 | ADNL `1b8e:c004` | `adnl_burn_pkg` |
-| **v14.0** | S905X5, S905X5M | ADNL `1b8e:c004` | `adnl_burn_pkg` |
+| **v9** | S905, S905X/X2/X3, S905W/D/Y2, S912, S922X, A113, T962 | WorldCup `1b8e:c003` | `update` |
+| **v11** | S905X4, S905Y4, S905W2 | ADNL `1b8e:c004` | `adnl_burn_pkg` |
+| **v14** | S905X5, S905X5M | ADNL `1b8e:c004` | `adnl_burn_pkg` |
 
 Each edition recognises an image or a box from the wrong generation and tells you which one to use.
 
 ### Installation
 
 ```bash
-sudo apt install ./amlogic-linux-flasher-v9_9.0_amd64.deb
+sudo apt install ./amlogic-linux-flasher-v9_9.1_amd64.deb
 ```
 
 The package installs the udev rule (box access without `sudo`), `adb` and `fastboot`. If the box was plugged in during installation, unplug it and plug it back.
@@ -175,6 +175,16 @@ AMLF_EDITION=9 PYTHONPATH=src python3 -m amlogic_linux_flasher
 ./packaging/build-deb.sh          # all three editions
 ./packaging/build-deb.sh 14       # a single one
 ```
+
+---
+
+## Historique / Changelog
+
+**9.1 / 11.1 / 14.1**
+- FR : la dernière image n'est plus rechargée au démarrage (option dans *Paramètres*) · une box débranchée disparaît seule de la liste · v9 : identification du modèle via le device tree (mode U-Boot) et réglage auto du SoC · v9 : délais dépassés et erreurs USB détectés, arrêt immédiat avec consigne si la box reste bloquée après un échec
+- EN: the last image is no longer reloaded at startup (option in *Setting*) · an unplugged box disappears from the list on its own · v9: model identification from the device tree (U-Boot mode) and automatic SoC selection · v9: USB timeouts and errors detected, immediate stop with instructions if the box stays stuck after a failure
+
+**9.0 / 11.0 / 14.0** — première version publique / first public release
 
 ---
 

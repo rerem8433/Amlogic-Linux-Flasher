@@ -9,7 +9,9 @@ with open(os.environ.get("FAKE_UPDATE_LOG", "/tmp/fake_update.log"), "a") as f:
     f.write(f"{state:10s} {args!r}\n")
 cmd = args[0] if args else ""
 speed = float(os.environ.get("FAKE_SPEED", "0.02"))
-ver = {"rom": "2-4-0-0-0-1-0", "bl2": "2-2-0-8-0-1-0"}.get(state, "0-7-0-16-0-0-0")
+ver = {"rom": "2-4-0-0-0-1-0", "bl2": "2-2-0-8-0-1-0", "stuck": "0-0-1-8-0-1-0"}.get(state, "0-7-0-16-0-0-0")
+if state == "stuck" and cmd != "identify":
+    time.sleep(100)  # la box ne répond plus
 if cmd == "identify":
     print("AmlUsbIdentifyHost\nThis firmware version is " + ver)
 elif cmd == "bulkcmd":
@@ -40,6 +42,9 @@ elif cmd == "write" and args[1].endswith("UBOOT.USB"):
         print("usbWriteFile len=4096,ret=-19 error_msg=error submitting URB: No such device\nERR: write data to device failed")
     else:
         open("/tmp/fake_tpl", "w").close(); print("Transfer Complete!")
+elif cmd == "bl2_boot" and os.environ.get("FAKE_BL2_FAIL"):
+    setst("stuck")
+    print("[LUSB]ERR(L1016):Fail in down data, want 16384, but -110")
 elif cmd == "bl2_boot":
     setst("uboot"); print("[LUSB]BL2 END, waiting TPL plug-in...")
 elif cmd == "chipid":

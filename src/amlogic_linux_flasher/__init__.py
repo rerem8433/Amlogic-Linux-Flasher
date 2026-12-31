@@ -17,7 +17,7 @@ except ImportError:
 
 EDITIONS = {
     "9": {
-        "version": "9.0",
+        "version": "9.1",
         "protocol": "worldcup",
         "products": {"c003"},
         "chips": "S905 / S905X / X2 / X3 / W / D / Y2, S912, S922X",
@@ -29,14 +29,14 @@ EDITIONS = {
         ],
     },
     "11": {
-        "version": "11.0",
+        "version": "11.1",
         "protocol": "adnl",
         "products": {"c004"},
         "chips": "S905X4, S905Y4, S905W2",
         "socs": [],
     },
     "14": {
-        "version": "14.0",
+        "version": "14.1",
         "protocol": "adnl",
         "products": {"c004"},
         "chips": "S905X5, S905X5M",

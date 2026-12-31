@@ -86,10 +86,10 @@ EN = {
     "Flash USB": "USB Burn",
     "Vérifier l'image (CRC)": "Check image (CRC)",
     "Puces : {c}": "Chips: {c}",
-    "Box en mode ADNL (S905X4/Y4/X5…) : utilise Amlogic Linux Flasher v11.0 / v14.0.":
-        "Box in ADNL mode (S905X4/Y4/X5…): use Amlogic Linux Flasher v11.0 / v14.0.",
-    "Box en mode WorldCup (S905X/X2/X3…) : utilise Amlogic Linux Flasher v9.0.":
-        "Box in WorldCup mode (S905X/X2/X3…): use Amlogic Linux Flasher v9.0.",
+    "Box en mode ADNL (S905X4/Y4/X5…) : utilise Amlogic Linux Flasher v11 / v14.":
+        "Box in ADNL mode (S905X4/Y4/X5…): use Amlogic Linux Flasher v11 / v14.",
+    "Box en mode WorldCup (S905X/X2/X3…) : utilise Amlogic Linux Flasher v9.":
+        "Box in WorldCup mode (S905X/X2/X3…): use Amlogic Linux Flasher v9.",
     "Boîtier détecté en mode flash : identification…": "Box detected in burning mode: identifying…",
     "prêt à démarrer le flash": "ready to start burning",
     "flash imminent": "burning about to start",
@@ -214,6 +214,8 @@ _DYN = [
     (r"Fichier de partition manquant : (.+)", r"Missing partition file: \1"),
     (r"adnl_burn_pkg a échoué \(voir le journal\)\.", "adnl_burn_pkg failed (see log)."),
     (r"Arrêté", "Stopped"),
+    (r"La box est bloquée après un échec : débranche-la complètement \(câble USB et alimentation\), puis rebranche-la en mode USB burn\.",
+     "The box is stuck after a failure: unplug it completely (USB cable and power), then plug it back in USB burning mode."),
     # images
     (r"Fichier introuvable : (.+)", r"File not found: \1"),
     (r"Ce fichier n'est pas une image Amlogic USB Burning Tool \(en-tête 0x27b51956 absent\)\.",
@@ -224,10 +226,10 @@ _DYN = [
     (r"image\.cfg absent de l'image décompressée\.", "image.cfg missing from the unpacked image."),
     (r"Aucune partition trouvée dans l'image\.", "No partition found in the image."),
     (r"Contrôle CRC échoué\.", "CRC check failed."),
-    (r"Cette image n'est pas au format ADNL \(S905X4/X5…\) : utilise Amlogic Linux Flasher v9\.0\.",
-     "This image is not in ADNL format (S905X4/X5…): use Amlogic Linux Flasher v9.0."),
-    (r"Cette image est au format ADNL \(S905X4/Y4/W2, S905X5…\) : utilise Amlogic Linux Flasher v11\.0 ou v14\.0\.",
-     "This image is in ADNL format (S905X4/Y4/W2, S905X5…): use Amlogic Linux Flasher v11.0 or v14.0."),
+    (r"Cette image n'est pas au format ADNL \(S905X4/X5…\) : utilise Amlogic Linux Flasher v9\.",
+     "This image is not in ADNL format (S905X4/X5…): use Amlogic Linux Flasher v9."),
+    (r"Cette image est au format ADNL \(S905X4/Y4/W2, S905X5…\) : utilise Amlogic Linux Flasher v11 ou v14\.",
+     "This image is in ADNL format (S905X4/Y4/W2, S905X5…): use Amlogic Linux Flasher v11 or v14."),
     # journal
     (r"(\s*)! délai dépassé \((\d+) s\)", r"\1! timeout (\2 s)"),
     (r"(\s*)protocole USB (\S+) : séquence ancienne", r"\1USB protocol \2: legacy sequence"),

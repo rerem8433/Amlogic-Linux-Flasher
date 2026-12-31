@@ -35,6 +35,17 @@ class Cancelled(FlashError):
     pass
 
 
+class BoxStuck(FlashError):
+    """La box est restée bloquée dans son BL2 : seule une coupure d'alimentation la libère."""
+
+
+_FAIL_RE = re.compile(r"ERR|ret=-\d+|error_msg=error|Fail in|TIMEOUT_AMLF")
+
+
+def failed(out: str) -> bool:
+    return bool(_FAIL_RE.search(out))
+
+
 @dataclass
 class Options:
     soc: str = "g12a"
@@ -148,11 +159,13 @@ class Flasher:
         chunks: list[str] = []
         buf = ""
         start = time.monotonic()
+        timed_out = False
         try:
             while True:
                 if self._cancel:
                     self._proc.kill()
-                if timeout and time.monotonic() - start > timeout:
+                if timeout and time.monotonic() - start > timeout and not timed_out:
+                    timed_out = True
                     self._proc.kill()
                     self.log(f"  ! délai dépassé ({int(timeout)} s)")
                 r, _, _ = select.select([master], [], [], 0.2)
@@ -208,7 +221,7 @@ class Flasher:
                 for line in e.splitlines():
                     self.log("  [stderr] " + line)
         self._check_cancel()
-        return "".join(chunks)
+        return "".join(chunks) + ("\nTIMEOUT_AMLF" if timed_out else "")
 
     def _handle_line(self, line: str, progress: Callable[[int], None] | None) -> None:
         line = line.strip()
@@ -224,11 +237,11 @@ class Flasher:
         self.log("  " + line)
 
     def run_ok(self, sub: str, *args: str, **kw) -> bool:
-        return "ERR" not in self.run(sub, *args, **kw)
+        return not failed(self.run(sub, *args, **kw))
 
     def run_assert(self, what: str, sub: str, *args: str, **kw) -> str:
         out = self.run(sub, *args, **kw)
-        if "ERR" in out:
+        if failed(out):
             raise FlashError(f"{what} : échec de « update {sub} » (voir le journal)")
         return out
 
@@ -338,8 +351,14 @@ class Flasher:
         img = self.img
         # 1. Détection
         self.status("Connexion", 0)
-        if "firmware" not in self.identify().lower():
+        out = self.identify()
+        if "firmware" not in out.lower():
             raise FlashError("Box Amlogic non détectée (mode USB burn).")
+        if self._proto(out) == "8":
+            # BL2 déjà lancé par un essai précédent qui a échoué : la box ne répond plus
+            raise BoxStuck(
+                "La box est bloquée après un échec : débranche-la complètement "
+                "(câble USB et alimentation), puis rebranche-la en mode USB burn.")
         self._unlock_password()
 
         # 2. Redémarrage en mode mise à jour si la box est déjà sous U-Boot.
@@ -415,7 +434,7 @@ class Flasher:
             try:
                 bootloader_file, dtb_file, meson1 = self._prepare(soc)
                 break
-            except Cancelled:
+            except (Cancelled, BoxStuck):
                 raise
             except FlashError as e:
                 if attempt == 3:

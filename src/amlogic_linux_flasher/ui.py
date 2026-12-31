@@ -74,13 +74,13 @@ class LoaderThread(QThread):
                 if items and not image.is_adnl(items):
                     raise image.ImageError(
                         "Cette image n'est pas au format ADNL (S905X4/X5…) : "
-                        "utilise Amlogic Linux Flasher v9.0.")
+                        "utilise Amlogic Linux Flasher v9.")
                 self.done.emit(image.load_header(self.path), "")
                 return
             if image.is_adnl(items):
                 raise image.ImageError(
                     "Cette image est au format ADNL (S905X4/Y4/W2, S905X5…) : "
-                    "utilise Amlogic Linux Flasher v11.0 ou v14.0.")
+                    "utilise Amlogic Linux Flasher v11 ou v14.")
             self.stage.emit("Vérification de l'image…")
             ok, out = image.crc_check(self.path)
             if not ok:
@@ -627,9 +627,9 @@ class MainWindow(QMainWindow):
             if dev_id not in found and dev_id not in self._warned_mode:
                 self._warned_mode.add(dev_id)
                 self.add_message(dev_id, tr(
-                    "Box en mode ADNL (S905X4/Y4/X5…) : utilise Amlogic Linux Flasher v11.0 / v14.0."
+                    "Box en mode ADNL (S905X4/Y4/X5…) : utilise Amlogic Linux Flasher v11 / v14."
                     if info["product"] == "c004" else
-                    "Box en mode WorldCup (S905X/X2/X3…) : utilise Amlogic Linux Flasher v9.0."))
+                    "Box en mode WorldCup (S905X/X2/X3…) : utilise Amlogic Linux Flasher v9."))
         self._warned_mode &= set(allf)
         now = time.monotonic()
         for dev_id, info in found.items():
